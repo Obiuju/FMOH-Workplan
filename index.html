@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Strategic Workplan Tracker</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Icons as SVG components
+        const Calendar = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+        );
+
+        const Bell = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+        );
+
+        const CheckCircle = () => (
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+        );
+
+        const Clock = () => (
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+        );
+
+        const AlertTriangle = () => (
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+        );
+
+        const Plus = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+        );
+
+        const Filter = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+            </svg>
+        );
+
+        const TrendingUp = () => (
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                <polyline points="17 6 23 6 23 12"></polyline>
+            </svg>
+        );
+
+        const User = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+        );
+
+        const Users = () => (
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+        );
+
+        const Share2 = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="18" cy="5" r="3"></circle>
+                <circle cx="6" cy="12" r="3"></circle>
+                <circle cx="18" cy="19" r="3"></circle>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+            </svg>
+        );
+
+        const LogOut = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+        );
+
+        // Storage helpers
+        const storage = {
+            get: (key) => {
+                try {
+                    return JSON.parse(localStorage.getItem(key));
+                } catch {
+                    return null;
+                }
+            },
+            set: (key, value) => {
+                localStorage.setItem(key, JSON.stringify(value));
+            },
+            delete: (key) => {
+                localStorage.removeItem(key);
+            }
+        };
+
+        const StrategicWorkplanTracker = () => {
+            const [currentUser, setCurrentUser] = useState(null);
+            const [showLogin, setShowLogin] = useState(true);
+            const [tasks, setTasks] = useState([]);
+            const [loading, setLoading] = useState(true);
+            const [filter, setFilter] = useState('all');
+            const [showAddTask, setShowAddTask] = useState(false);
+            const [alerts, setAlerts] = useState([]);
+            const [stats, setStats] = useState({ total: 0, completed: 0, inProgress: 0, notStarted: 0, overdue: 0 });
+            const [stakeholders, setStakeholders] = useState([]);
+            const [showShareModal, setShowShareModal] = useState(false);
+            const [shareLink, setShareLink] = useState('');
+
+            useEffect(() => {
+                checkAuth();
+            }, []);
+
+            useEffect(() => {
+                if (currentUser) {
+                    loadTasks();
+                    loadStakeholders();
+                }
+            }, [currentUser]);
+
+            const checkAuth = () => {
+                const user = storage.get('current-user');
+                if (user) {
+                    setCurrentUser(user);
+                    setShowLogin(false);
+                }
+                setLoading(false);
+            };
+
+            const loadStakeholders = () => {
+                const stored = storage.get('stakeholders') || [];
+                setStakeholders(stored);
+            };
+
+            const saveStakeholders = (updated) => {
+                storage.set('stakeholders', updated);
+                setStakeholders(updated);
+            };
+
+            const registerUser = (userData) => {
+                const newUser = {
+                    id: `user-${Date.now()}`,
+                    ...userData,
+                    role: userData.role || 'stakeholder',
+                    createdAt: new Date().toISOString()
+                };
+
+                const allStakeholders = [...stakeholders, newUser];
+                saveStakeholders(allStakeholders);
+                storage.set('current-user', newUser);
+                setCurrentUser(newUser);
+                setShowLogin(false);
+                return newUser;
+            };
+
+            const loginUser = (email) => {
+                const allStakeholders = storage.get('stakeholders') || [];
+                const user = allStakeholders.find(s => s.email.toLowerCase() === email.toLowerCase());
+                
+                if (user) {
+                    storage.set('current-user', user);
+                    setCurrentUser(user);
+                    setShowLogin(false);
+                    return user;
+                }
+                return null;
+            };
+
+            const logout = () => {
+                storage.delete('current-user');
+                setCurrentUser(null);
+                setShowLogin(true);
+                setTasks([]);
+            };
+
+            const loadTasks = () => {
+                const stored = storage.get('workplan-tasks') || [];
+                setTasks(stored);
+                calculateStats(stored);
+                checkDeadlines(stored);
+                setLoading(false);
+            };
+
+            const saveTasks = (updated) => {
+                storage.set('workplan-tasks', updated);
+            };
+
+            const calculateStats = (taskList) => {
+                const total = taskList.length;
+                const completed = taskList.filter(t => t.status === 'Completed').length;
+                const inProgress = taskList.filter(t => t.status === 'In Progress').length;
+                const notStarted = taskList.filter(t => t.status === 'Not Started').length;
+                const overdue = taskList.filter(t => {
+                    if (!t.dueDate || t.status === 'Completed') return false;
+                    return new Date(t.dueDate) < new Date();
+                }).length;
+
+                setStats({ total, completed, inProgress, notStarted, overdue });
+            };
+
+            const checkDeadlines = (taskList) => {
+                const now = new Date();
+                const newAlerts = [];
+
+                taskList.forEach(task => {
+                    if (!task.dueDate || task.status === 'Completed') return;
+
+                    const dueDate = new Date(task.dueDate);
+                    const daysUntilDue = Math.ceil((dueDate - now) / (1000 * 60 * 60 * 24));
+
+                    if (daysUntilDue < 0) {
+                        newAlerts.push({
+                            id: `alert-${task.id}`,
+                            type: 'overdue',
+                            message: `"${task.title}" is ${Math.abs(daysUntilDue)} days overdue!`
+                        });
+                    } else if (daysUntilDue === 0) {
+                        newAlerts.push({
+                            id: `alert-${task.id}`,
+                            type: 'today',
+                            message: `"${task.title}" is due today!`
+                        });
+                    } else if (daysUntilDue <= 3) {
+                        newAlerts.push({
+                            id: `alert-${task.id}`,
+                            type: 'upcoming',
+                            message: `"${task.title}" is due in ${daysUntilDue} days`
+                        });
+                    }
+                });
+
+                setAlerts(newAlerts);
+
+                if (newAlerts.some(a => a.type === 'overdue' || a.type === 'today')) {
+                    if (Notification.permission === 'granted') {
+                        newAlerts.filter(a => a.type === 'overdue' || a.type === 'today').forEach(alert => {
+                            new Notification('Strategic Workplan Alert', {
+                                body: alert.message,
+                                icon: '📋'
+                            });
+                        });
+                    } else if (Notification.permission !== 'denied') {
+                        Notification.requestPermission();
+                    }
+                }
+            };
+
+            const updateTaskStatus = (taskId, newStatus) => {
+                const updated = tasks.map(task => 
+                    task.id === taskId 
+                        ? { ...task, status: newStatus, lastUpdated: new Date().toISOString().split('T')[0], updatedBy: currentUser.name }
+                        : task
+                );
+                setTasks(updated);
+                saveTasks(updated);
+                calculateStats(updated);
+                checkDeadlines(updated);
+            };
+
+            const updateTask = (taskId, updates) => {
+                const updated = tasks.map(task => 
+                    task.id === taskId 
+                        ? { ...task, ...updates, lastUpdated: new Date().toISOString().split('T')[0], updatedBy: currentUser.name }
+                        : task
+                );
+                setTasks(updated);
+                saveTasks(updated);
+                calculateStats(updated);
+                checkDeadlines(updated);
+            };
+
+            const addTask = (newTask) => {
+                const task = {
+                    id: `task-${Date.now()}`,
+                    ...newTask,
+                    lastUpdated: new Date().toISOString().split('T')[0],
+                    createdBy: currentUser.name,
+                    comments: []
+                };
+                const updated = [...tasks, task];
+                setTasks(updated);
+                saveTasks(updated);
+                calculateStats(updated);
+                checkDeadlines(updated);
+                setShowAddTask(false);
+            };
+
+            const addComment = (taskId, comment) => {
+                const updated = tasks.map(task => {
+                    if (task.id === taskId) {
+                        const newComment = {
+                            id: `comment-${Date.now()}`,
+                            text: comment,
+                            author: currentUser.name,
+                            timestamp: new Date().toISOString()
+                        };
+                        return {
+                            ...task,
+                            comments: [...(task.comments || []), newComment]
+                        };
+                    }
+                    return task;
+                });
+                setTasks(updated);
+                saveTasks(updated);
+            };
+
+            const deleteTask = (taskId) => {
+                if (currentUser.role !== 'admin' && currentUser.role !== 'manager') {
+                    alert('Only admins and managers can delete tasks');
+                    return;
+                }
+                const updated = tasks.filter(t => t.id !== taskId);
+                setTasks(updated);
+                saveTasks(updated);
+                calculateStats(updated);
+                checkDeadlines(updated);
+            };
+
+            const generateShareLink = () => {
+                const link = window.location.href;
+                setShareLink(link);
+                setShowShareModal(true);
+            };
+
+            const copyShareLink = () => {
+                navigator.clipboard.writeText(shareLink);
+                alert('Link copied to clipboard!');
+            };
+
+            const filteredTasks = tasks.filter(task => {
+                if (filter === 'all') return true;
+                if (filter === 'myTasks') return task.assignee === currentUser.name;
+                if (filter === 'active') return task.status !== 'Completed';
+                if (filter === 'overdue') {
+                    if (!task.dueDate || task.status === 'Completed') return false;
+                    return new Date(task.dueDate) < new Date();
+                }
+                return task.status === filter;
+            });
+
+            if (loading) {
+                return (
+                    <div className="flex items-center justify-center min-h-screen bg-white">
+                        <div className="text-center">
+                            <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-green-600 mx-auto mb-4"></div>
+                            <p className="text-gray-600 text-lg">Loading...</p>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (showLogin) {
+                return <LoginScreen onLogin={loginUser} onRegister={registerUser} />;
+            }
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-green-50 via-green-50 to-green-50">
+                    <div className="bg-white shadow-sm border-b border-gray-200">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+                            <div className="flex items-center justify-between flex-wrap gap-4">
+                                <div>
+                                    <h1 className="text-3xl font-bold text-gray-900">Cosmetic Programme Workplan 
+Tracker</h1>
+                                    <p className="text-gray-600 mt-1">Monitor implementation progress and deadlines</p>
+                                </div>
+                                <div className="flex items-center gap-3 flex-wrap">
+                                    <button onClick={generateShareLink} className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition">
+                                        <Share2 />
+                                        Share
+                                    </button>
+                                    <button onClick={() => setShowAddTask(true)} className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition">
+                                        <Plus />
+                                        Add Task
+                                    </button>
+                                    <div className="flex items-center gap-2 bg-gray-100 px-4 py-2 rounded-lg">
+                                        <User />
+                                        <span className="font-medium text-gray-900">{currentUser.name}</span>
+                                        <span className="text-xs text-gray-500 bg-white px-2 py-1 rounded">{currentUser.role}</span>
+                                    </div>
+                                    <button onClick={logout} className="flex items-center gap-2 text-gray-600 hover:text-gray-900 px-3 py-2 rounded-lg hover:bg-gray-100 transition">
+                                        <LogOut />
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                        {alerts.length > 0 && (
+                            <div className="mb-6 space-y-3">
+                                {alerts.map(alert => (
+                                    <div key={alert.id} className={`rounded-lg border-l-4 p-4 ${
+                                        alert.type === 'overdue' ? 'bg-red-50 border-red-500' :
+                                        alert.type === 'today' ? 'bg-orange-50 border-orange-500' :
+                                        'bg-yellow-50 border-yellow-500'
+                                    }`}>
+                                        <div className="flex items-center gap-3">
+                                            <Bell />
+                                            <p className={`font-medium ${
+                                                alert.type === 'overdue' ? 'text-red-800' :
+                                                alert.type === 'today' ? 'text-orange-800' :
+                                                'text-yellow-800'
+                                            }`}>
+                                                {alert.message}
+                                            </p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
+                        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+                            <StatCard title="Total Tasks" value={stats.total} icon={<TrendingUp />} color="gray" />
+                            <StatCard title="Completed" value={stats.completed} icon={<CheckCircle />} color="green" />
+                            <StatCard title="In Progress" value={stats.inProgress} icon={<Clock />} color="emerald" />
+                            <StatCard title="Not Started" value={stats.notStarted} icon={<Calendar />} color="gray" />
+                            <StatCard title="Overdue" value={stats.overdue} icon={<AlertTriangle />} color="red" />
+                        </div>
+
+                        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <Filter />
+                                {['all', 'myTasks', 'active', 'overdue', 'Not Started', 'In Progress', 'Completed'].map(f => (
+                                    <button
+                                        key={f}
+                                        onClick={() => setFilter(f)}
+                                        className={`px-4 py-2 rounded-lg font-medium transition ${
+                                            filter === f ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                        }`}
+                                    >
+                                        {f === 'all' ? 'All Tasks' : f === 'myTasks' ? 'My Tasks' : f === 'active' ? 'Active' : f}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="space-y-4">
+                            {filteredTasks.length === 0 ? (
+                                <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-12 text-center">
+                                    <p className="text-gray-500 text-lg">No tasks found</p>
+                                </div>
+                            ) : (
+                                filteredTasks.map(task => (
+                                    <TaskCard
+                                        key={task.id}
+                                        task={task}
+                                        currentUser={currentUser}
+                                        onUpdateStatus={updateTaskStatus}
+                                        onUpdate={updateTask}
+                                        onDelete={deleteTask}
+                                        onAddComment={addComment}
+                                    />
+                                ))
+                            )}
+                        </div>
+                    </div>
+
+                    {showAddTask && (
+                        <AddTaskModal
+                            onClose={() => setShowAddTask(false)}
+                            onAdd={addTask}
+                            stakeholders={stakeholders}
+                        />
+                    )}
+
+                    {showShareModal && (
+                        <ShareModal
+                            shareLink={shareLink}
+                            onClose={() => setShowShareModal(false)}
+                            onCopy={copyShareLink}
+                            stakeholders={stakeholders}
+                        />
+                    )}
+                </div>
+            );
+        };
+        const STAT_CARD_STYLES = {
+            gray: {
+                card: 'bg-white border-gray-200',
+                title: 'text-gray-700',
+                value: 'text-gray-900',
+                icon: 'text-gray-600'
+            },
+            green: {
+                card: 'bg-green-50 border-green-200',
+                title: 'text-green-700',
+                value: 'text-green-900',
+                icon: 'text-green-600'
+            },
+            emerald: {
+                card: 'bg-emerald-50 border-emerald-200',
+                title: 'text-emerald-700',
+                value: 'text-emerald-900',
+                icon: 'text-emerald-600'
+            },
+            red: {
+                card: 'bg-red-50 border-red-200',
+                title: 'text-red-700',
+                value: 'text-red-900',
+                icon: 'text-red-600'
+            },
+            orange: {
+                card: 'bg-orange-50 border-orange-200',
+                title: 'text-orange-700',
+                value: 'text-orange-900',
+                icon: 'text-orange-600'
+            },
+            yellow: {
+                card: 'bg-yellow-50 border-yellow-200',
+                title: 'text-yellow-700',
+                value: 'text-yellow-900',
+                icon: 'text-yellow-600'
+            }
+        };
+
+        const StatCard = ({ title, value, icon, color }) => {
+            const s = STAT_CARD_STYLES[color] || STAT_CARD_STYLES.gray;
+            return (
+                <div className={`rounded-lg shadow-sm border p-4 ${s.card}`}>
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <p className={`text-sm font-medium ${s.title}`}>{title}</p>
+                            <p className={`text-2xl font-bold mt-1 ${s.value}`}>{value}</p>
+                        </div>
+                        <div className={s.icon}>{icon}</div>
+                    </div>
+                </div>
+            );
+        };
+
+        const LoginScreen = ({ onLogin, onRegister }) => {
+            const [isRegister, setIsRegister] = useState(false);
+            const [formData, setFormData] = useState({
+                name: '',
+                email: '',
+                organization: '',
+                role: 'stakeholder'
+            });
+
+            const handleSubmit = () => {
+                if (isRegister) {
+                    if (!formData.name || !formData.email) {
+                        alert('Please fill in all required fields');
+                        return;
+                    }
+                    onRegister(formData);
+                } else {
+                    if (!formData.email) {
+                        alert('Please enter your email');
+                        return;
+                    }
+                    const user = onLogin(formData.email);
+                    if (!user) {
+                        alert('Email not found. Please register first.');
+                    }
+                }
+            };
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-green-600 via-green-600 to-green-600 flex items-center justify-center p-4">
+                    <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8">
+                        <div className="text-center mb-8">
+                            <div className="bg-green-100 rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-4">
+                                <Users />
+                            </div>
+                            <h1 className="text-3xl font-bold text-gray-900 mb-2">Strategic Workplan</h1>
+                            <p className="text-gray-600">{isRegister ? 'Create your profile' : 'Welcome back'}</p>
+                        </div>
+
+                        <div className="space-y-4">
+                            {isRegister && (
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+                                    <input
+                                        type="text"
+                                        value={formData.name}
+                                        onChange={(e) => setFormData({...formData, name: e.target.value})}
+                                        className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500"
+                                        placeholder="John Doe"
+                                    />
+                                </div>
+                            )}
+
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
+                                <input
+                                    type="email"
+                                    value={formData.email}
+                                    onChange={(e) => setFormData({...formData, email: e.target.value})}
+                                    className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500"
+                                    placeholder="john@example.com"
+                                />
+                            </div>
+
+                            {isRegister && (
+                                <>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Organization</label>
+                                        <input
+                                            type="text"
+                                            value={formData.organization}
+                                            onChange={(e) => setFormData({...formData, organization: e.target.value})}
+                                            className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500"
+                                            placeholder="Your Organization"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
+                                        <select
+                                            value={formData.role}
+                                            onChange={(e) => setFormData({...formData, role: e.target.value})}
+                                            className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500"
+                                        >
+                                            <option value="stakeholder">Stakeholder</option>
+                                            <option value="manager">Manager</option>
+                                            <option value="admin">Admin</option>
+                                        </select>
+                                    </div>
+                                </>
+                            )}
+
+                            <button
+                                onClick={handleSubmit}
+                                className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg transition"
+                            >
+                                {isRegister ? 'Create Profile' : 'Login'}
+                            </button>
+
+                            <button
+                                onClick={() => setIsRegister(!isRegister)}
+                                className="w-full text-green-600 hover:text-green-700 font-medium py-2"
+                            >
+                                {isRegister ? 'Already have an account? Login' : "Don't have an account? Register"}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const TaskCard = ({ task, currentUser, onUpdateStatus, onUpdate, onDelete, onAddComment }) => {
+            const [expanded, setExpanded] = useState(false);
+            const [showComments, setShowComments] = useState(false);
+            const [newComment, setNewComment] = useState('');
+
+            const getDaysUntilDue = () => {
+                if (!task.dueDate) return null;
+                const due = new Date(task.dueDate);
+                const now = new Date();
+                return Math.ceil((due - now) / (1000 * 60 * 60 * 24));
+            };
+
+            const daysUntilDue = getDaysUntilDue();
+
+            return (
+                <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition">
+                    <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1">
+                            <div className="flex items-center gap-3 mb-2">
+                                <h3 className="text-lg font-semibold text-gray-900">{task.title}</h3>
+                                <span className={`text-xs font-medium ${
+                                    task.priority === 'High' ? 'text-red-600' :
+                                    task.priority === 'Medium' ? 'text-yellow-600' : 'text-green-600'
+                                }`}>
+                                    {task.priority} Priority
+                                </span>
+                            </div>
+                            
+                            {task.description && <p className="text-gray-600 mb-3">{task.description}</p>}
+
+                            <div className="flex items-center gap-4 text-sm text-gray-600 mb-3">
+                                <div className="flex items-center gap-1">
+                                    <Calendar />
+                                    <span>Due: {task.dueDate || 'No deadline'}</span>
+                                    {daysUntilDue !== null && task.status !== 'Completed' && (
+                                        <span className={`ml-2 font-medium ${
+                                            daysUntilDue < 0 ? 'text-red-600' :
+                                            daysUntilDue === 0 ? 'text-orange-600' :
+                                            daysUntilDue <= 3 ? 'text-yellow-600' : 'text-gray-600'
+                                        }`}>
+                                            ({daysUntilDue < 0 ? `${Math.abs(daysUntilDue)} days overdue` :
+                                              daysUntilDue === 0 ? 'Due today' : `${daysUntilDue} days left`})
+                                        </span>
+                                    )}
+                                </div>
+                                <div>Assignee: {task.assignee}</div>
+                            </div>
+
+                            {task.nextAction && (
+                                <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-3">
+                                    <p className="text-sm font-medium text-green-900">Next Action:</p>
+                                    <p className="text-sm text-green-800">{task.nextAction}</p>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="flex flex-col items-end gap-2">
+                            <span className={`px-3 py-1 rounded-full text-sm font-medium border ${
+                                task.status === 'Completed' ? 'bg-green-100 text-green-800 border-green-200' :
+                                task.status === 'In Progress' ? 'bg-green-100 text-green-800 border-green-200' :
+                                task.status === 'Delayed' ? 'bg-red-100 text-red-800 border-red-200' :
+                                'bg-gray-100 text-gray-800 border-gray-200'
+                            }`}>
+                                {task.status}
+                            </span>
+                            <select
+                                value={task.status}
+                                onChange={(e) => onUpdateStatus(task.id, e.target.value)}
+                                className="text-sm border border-gray-300 rounded px-2 py-1"
+                            >
+                                <option value="Not Started">Not Started</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Completed">Completed</option>
+                                <option value="Delayed">Delayed</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center justify-between mt-4 pt-4 border-t">
+                        <div className="flex gap-3">
+                            <button onClick={() => setExpanded(!expanded)} className="text-sm text-green-600 hover:text-green-700 font-medium">
+                                {expanded ? 'Show Less' : 'Show More'}
+                            </button>
+                            <button onClick={() => setShowComments(!showComments)} className="text-sm text-green-600 hover:text-green-700 font-medium">
+                                Comments ({task.comments?.length || 0})
+                            </button>
+                        </div>
+                        {(currentUser.role === 'admin' || currentUser.role === 'manager') && (
+                            <button
+                                onClick={() => {
+                                    if (confirm('Delete this task?')) onDelete(task.id);
+                                }}
+                                className="text-sm text-red-600 hover:text-red-700 font-medium"
+                            >
+                                Delete
+                            </button>
+                        )}
+                    </div>
+
+                    {expanded && (
+                        <div className="mt-4 pt-4 border-t space-y-2 text-sm">
+                            <div><strong>Last Updated:</strong> {task.lastUpdated} {task.updatedBy && `by ${task.updatedBy}`}</div>
+                            {task.notes && <div><strong>Notes:</strong> {task.notes}</div>}
+                        </div>
+                    )}
+
+                    {showComments && (
+                        <div className="mt-4 pt-4 border-t">
+                            <div className="space-y-3 mb-3 max-h-60 overflow-y-auto">
+                                {task.comments && task.comments.length > 0 ? (
+                                    task.comments.map(comment => (
+                                        <div key={comment.id} className="bg-white rounded-lg p-3">
+                                            <div className="flex items-center justify-between mb-1">
+                                                <span className="font-medium text-sm">{comment.author}</span>
+                                                <span className="text-xs text-gray-500">
+                                                    {new Date(comment.timestamp).toLocaleDateString()}
+                                                </span>
+                                            </div>
+                                            <p className="text-sm text-gray-700">{comment.text}</p>
+                                        </div>
+                                    ))
+                                ) : (
+                                    <p className="text-sm text-gray-500 text-center py-4">No comments yet</p>
+                                )}
+                            </div>
+                            <div className="flex gap-2">
+                                <input
+                                    type="text"
+                                    value={newComment}
+                                    onChange={(e) => setNewComment(e.target.value)}
+                                    placeholder="Add a comment..."
+                                    className="flex-1 border rounded-lg px-3 py-2 text-sm"
+                                    onKeyPress={(e) => {
+                                        if (e.key === 'Enter' && newComment.trim()) {
+                                            onAddComment(task.id, newComment);
+                                            setNewComment('');
+                                        }
+                                    }}
+                                />
+                                <button
+                                    onClick={() => {
+                                        if (newComment.trim()) {
+                                            onAddComment(task.id, newComment);
+                                            setNewComment('');
+                                        }
+                                    }}
+                                    className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium"
+                                >
+                                    Add
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const AddTaskModal = ({ onClose, onAdd, stakeholders }) => {
+            const [formData, setFormData] = useState({
+                title: '',
+                description: '',
+                status: 'Not Started',
+                dueDate: '',
+                nextAction: '',
+                priority: 'Medium',
+                assignee: '',
+                notes: ''
+            });
+
+            return (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+                    <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6">
+                        <h2 className="text-2xl font-bold mb-4">Add New Task</h2>
+                        <div className="space-y-4">
+                            <input
+                                type="text"
+                                placeholder="Task Title *"
+                                value={formData.title}
+                                onChange={(e) => setFormData({...formData, title: e.target.value})}
+                                className="w-full border rounded-lg px-3 py-2"
+                            />
+                            <textarea
+                                placeholder="Description"
+                                value={formData.description}
+                                onChange={(e) => setFormData({...formData, description: e.target.value})}
+                                className="w-full border rounded-lg px-3 py-2"
+                                rows="3"
+                            />
+                            <div className="grid grid-cols-2 gap-4">
+                                <select
+                                    value={formData.priority}
+                                    onChange={(e) => setFormData({...formData, priority: e.target.value})}
+                                    className="border rounded-lg px-3 py-2"
+                                >
+                                    <option value="Low">Low Priority</option>
+                                    <option value="Medium">Medium Priority</option>
+                                    <option value="High">High Priority</option>
+                                </select>
+                                <input
+                                    type="date"
+                                    value={formData.dueDate}
+                                    onChange={(e) => setFormData({...formData, dueDate: e.target.value})}
+                                    className="border rounded-lg px-3 py-2"
+                                />
+                            </div>
+                            <select
+                                value={formData.assignee}
+                                onChange={(e) => setFormData({...formData, assignee: e.target.value})}
+                                className="w-full border rounded-lg px-3 py-2"
+                            >
+                                <option value="">Select Assignee</option>
+                                {stakeholders.map(s => (
+                                    <option key={s.id} value={s.name}>{s.name}</option>
+                                ))}
+                            </select>
+                            <input
+                                type="text"
+                                placeholder="Next Action"
+                                value={formData.nextAction}
+                                onChange={(e) => setFormData({...formData, nextAction: e.target.value})}
+                                className="w-full border rounded-lg px-3 py-2"
+                            />
+                            <div className="flex gap-3 pt-4">
+                                <button
+                                    onClick={() => {
+                                        if (!formData.title) {
+                                            alert('Please enter a task title');
+                                            return;
+                                        }
+                                        onAdd(formData);
+                                    }}
+                                    className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg"
+                                >
+                                    Add Task
+                                </button>
+                                <button
+                                    onClick={onClose}
+                                    className="flex-1 bg-gray-200 hover:bg-gray-300 py-2 rounded-lg"
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const ShareModal = ({ shareLink, onClose, onCopy, stakeholders }) => (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+                <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full p-6">
+                    <h2 className="text-2xl font-bold mb-4">Share Workplan Access</h2>
+                    <div className="mb-6">
+                        <label className="block text-sm font-medium mb-2">Share Link</label>
+                        <div className="flex gap-2">
+                            <input
+                                type="text"
+                                value={shareLink}
+                                readOnly
+                                className="flex-1 border rounded-lg px-3 py-2 bg-white"
+                            />
+                            <button
+                                onClick={onCopy}
+                                className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg"
+                            >
+                                Copy
+                            </button>
+                        </div>
+                        <p className="text-xs text-gray-500 mt-2">
+                            Share this link with stakeholders. They'll create a profile to access.
+                        </p>
+                    </div>
+                    <div className="mb-6">
+                        <h3 className="font-semibold mb-3">Stakeholders ({stakeholders.length})</h3>
+                        <div className="space-y-2 max-h-60 overflow-y-auto">
+                            {stakeholders.map(s => (
+                                <div key={s.id} className="flex justify-between p-3 bg-white rounded-lg">
+                                    <div>
+                                        <p className="font-medium">{s.name}</p>
+                                        <p className="text-sm text-gray-600">{s.email}</p>
+                                    </div>
+                                    <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded h-fit">{s.role}</span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                    <button onClick={onClose} className="w-full bg-gray-200 hover:bg-gray-300 py-2 rounded-lg">
+                        Close
+                    </button>
+                </div>
+            </div>
+        );
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<StrategicWorkplanTracker />);
+    </script>
+</body>
+</html>
