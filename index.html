@@ -23,26 +23,26 @@
 
         const OBJECTIVES = {
             'pillar1': [
-                'Establish MMACC & NCSM-TWG with harmonised legislative framework for cosmetics safety in Nigeria',
-                'Develop, harmonise, and periodically update standards, regulations, and codes of practice',
-                'Strengthen pre-market registration and traceability of cosmetic products',
-                'Strengthen enforcement, inspection, and post-market surveillance',
-                'Strengthen institutional capacity for regulation, monitoring, and safety assessment',
-                'Strengthen oversight and governance across all tiers of government',
-                'Integrate cosmeceuticals as a recognised category within the national cosmetics policy'
+                {short: 'Obj 1.1', full: 'Obj 1.1: Establish MMACC & NCSM-TWG with harmonised legislative framework for cosmetics safety in Nigeria'},
+                {short: 'Obj 1.2', full: 'Obj 1.2: Develop, harmonise, and periodically update standards, regulations, and codes of practice'},
+                {short: 'Obj 1.3', full: 'Obj 1.3: Strengthen pre-market registration and traceability of cosmetic products'},
+                {short: 'Obj 1.4', full: 'Obj 1.4: Strengthen enforcement, inspection, and post-market surveillance'},
+                {short: 'Obj 1.5', full: 'Obj 1.5: Develop joint routine inspection and enforcement framework'},
+                {short: 'Obj 1.6', full: 'Obj 1.6: Strengthen oversight and governance across all tiers of government'},
+                {short: 'Obj 1.7', full: 'Obj 1.7: Integrate cosmeceuticals as a recognised category within the national cosmetics policy'}
             ],
             'pillar2': [
-                'Institutionalise a national cosmetovigilance system for adverse event reporting',
-                'Strengthen laboratory testing, surveillance, and emergency response capacity',
-                'Develop a guideline on the traceability of cosmetic products',
-                'Develop a national database on cosmetics',
-                'Periodically review the list for active cosmetics ingredients and the prohibition list to reduce exposure to heavy metals',
-                'Enhance public awareness and stakeholder sensitisation on chemical hazards in cosmetics'
+                {short: 'Obj 2.1', full: 'Obj 2.1: Institutionalise a national cosmetovigilance system for adverse event reporting'},
+                {short: 'Obj 2.2', full: 'Obj 2.2: Strengthen laboratory testing, surveillance, and emergency response capacity'},
+                {short: 'Obj 2.3', full: 'Obj 2.3: Develop a guideline on the traceability of cosmetic products'},
+                {short: 'Obj 2.4', full: 'Obj 2.4: Develop a national database on cosmetics'},
+                {short: 'Obj 2.5', full: 'Obj 2.5: Periodically review the list for active cosmetics ingredients and the prohibition list to reduce exposure to heavy metals'},
+                {short: 'Obj 2.6', full: 'Obj 2.6: Enhance public awareness and stakeholder sensitisation on chemical hazards in cosmetics'}
             ],
             'pillar3': [
-                'Promote safe and inclusive local production',
-                'Expand export market access and the competitiveness of Nigerian cosmetics',
-                'Strengthen human capital development for the cosmetics sector'
+                {short: 'Obj 3.1', full: 'Obj 3.1: Promote safe and inclusive local production'},
+                {short: 'Obj 3.2', full: 'Obj 3.2: Expand export market access and the competitiveness of Nigerian cosmetics'},
+                {short: 'Obj 3.3', full: 'Obj 3.3: Strengthen human capital development for the cosmetics sector'}
             ]
         };
 
@@ -60,7 +60,14 @@
         let activities = [];
         let stakeholders = [];
         let currentTab = 'dashboard';
+        let dashboardView = 'national';
+        let analyticsView = 'national';
         let charts = {};
+
+        function getStatusPercentage(status) {
+            const pct = {'Not Started': 0, 'Initiated': 25, 'In Progress': 50, 'Substantially Completed': 75, 'Completed': 100};
+            return pct[status] || 0;
+        }
 
         function init() {
             loadData();
@@ -93,6 +100,14 @@
                 alert('Please enter name and email');
                 return;
             }
+
+            if (role === 'admin') {
+                const pass = document.getElementById('regPasscode') ? document.getElementById('regPasscode').value : '';
+                if (pass !== 'FDScsmp2022') {
+                    alert('Invalid admin passcode!');
+                    return;
+                }
+            }
             
             currentUser = { id: Date.now(), name, email, organization: org, role, createdAt: new Date().toISOString() };
             stakeholders.push(currentUser);
@@ -108,12 +123,11 @@
         }
 
         function resetAll() {
-            if (confirm('Are you sure? This will delete ALL data including activities, stakeholders, and your profile. This cannot be undone!')) {
+            if (confirm('Delete ALL data? Cannot be undone!')) {
                 localStorage.clear();
                 currentUser = null;
                 activities = [];
                 stakeholders = [];
-                alert('All data cleared. You will need to create a new profile.');
                 renderLogin();
             }
         }
@@ -121,6 +135,16 @@
         function switchTab(tab) {
             currentTab = tab;
             render();
+        }
+
+        function setDashboardView(view) {
+            dashboardView = view;
+            renderDashboard();
+        }
+
+        function setAnalyticsView(view) {
+            analyticsView = view;
+            renderAnalytics();
         }
 
         function render() {
@@ -143,14 +167,7 @@
                             <h1 class="text-3xl font-bold mb-2">NPCSH Dashboard</h1>
                             <p class="text-gray-600">National Policy on Cosmetics Safety & Health</p>
                         </div>
-                        
-                        <div id="loginForm">
-                            <div class="text-center mb-4">
-                                <button onclick="showRegisterForm()" class="text-green-600 hover:text-green-700 font-medium">Create New Profile</button>
-                                <span class="text-gray-400 mx-2">|</span>
-                                <button onclick="showLoginForm()" class="text-green-600 hover:text-green-700 font-medium">Login with Existing Email</button>
-                            </div>
-                        </div>
+                        <div id="loginForm"></div>
                     </div>
                 </div>
             `;
@@ -160,46 +177,46 @@
         function showRegisterForm() {
             document.getElementById('loginForm').innerHTML = `
                 <div class="space-y-4">
-                    <input type="text" id="regName" placeholder="Full Name *" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-green-500 focus:border-transparent">
-                    <input type="email" id="regEmail" placeholder="Email *" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-green-500 focus:border-transparent">
-                    <input type="text" id="regOrg" placeholder="Organization" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-green-500 focus:border-transparent">
-                    <select id="regRole" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                    <input type="text" id="regName" placeholder="Full Name *" class="w-full border border-gray-300 rounded-lg px-4 py-3">
+                    <input type="email" id="regEmail" placeholder="Email *" class="w-full border border-gray-300 rounded-lg px-4 py-3">
+                    <input type="text" id="regOrg" placeholder="Organization" class="w-full border border-gray-300 rounded-lg px-4 py-3">
+                    <select id="regRole" class="w-full border border-gray-300 rounded-lg px-4 py-3">
                         <option value="stakeholder">Stakeholder</option>
-                        <option value="manager">Manager</option>
                         <option value="admin">Admin</option>
                     </select>
-                    <button onclick="register()" class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg transition">Create Profile & Start</button>
-                    <div class="text-center pt-4">
-                        <button onclick="showLoginForm()" class="text-sm text-green-600 hover:text-green-700">Already have an account? Login</button>
+                    <div id="passcodeField" class="hidden space-y-2">
+                        <input type="password" id="regPasscode" placeholder="Admin Passcode *" class="w-full border-2 border-red-400 rounded-lg px-4 py-3">
+                        <p class="text-xs text-red-600 bg-red-50 p-2 rounded">Admin passcode required</p>
                     </div>
+                    <button onclick="register()" class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg">Create Profile</button>
+                    <button onclick="showLoginForm()" class="w-full text-sm text-green-600 mt-2">Already have account? Login</button>
                 </div>
             `;
+            
+            setTimeout(() => {
+                const roleSelect = document.getElementById('regRole');
+                roleSelect.addEventListener('change', function() {
+                    document.getElementById('passcodeField').classList.toggle('hidden', this.value !== 'admin');
+                });
+            }, 50);
         }
 
         function showLoginForm() {
             document.getElementById('loginForm').innerHTML = `
                 <div class="space-y-4">
-                    <input type="email" id="loginEmail" placeholder="Email *" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-green-500 focus:border-transparent">
-                    <button onclick="loginExisting()" class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg transition">Login</button>
-                    <div class="text-center pt-4">
-                        <button onclick="showRegisterForm()" class="text-sm text-green-600 hover:text-green-700">Need an account? Register</button>
-                    </div>
+                    <input type="email" id="loginEmail" placeholder="Email *" class="w-full border border-gray-300 rounded-lg px-4 py-3">
+                    <button onclick="loginExisting()" class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg">Login</button>
+                    <button onclick="showRegisterForm()" class="w-full text-sm text-green-600 mt-2">Need account? Register</button>
                 </div>
             `;
         }
 
         function loginExisting() {
             const email = document.getElementById('loginEmail').value;
-            if (!email) {
-                alert('Please enter your email');
-                return;
-            }
+            if (!email) { alert('Please enter your email'); return; }
             
             const user = stakeholders.find(s => s.email.toLowerCase() === email.toLowerCase());
-            if (!user) {
-                alert('Email not found. Please register first.');
-                return;
-            }
+            if (!user) { alert('Email not found. Please register first.'); return; }
             
             currentUser = user;
             localStorage.setItem('current-user', JSON.stringify(currentUser));
@@ -209,25 +226,25 @@
         function renderHeader() {
             return `
                 <div class="bg-white shadow-sm border-b border-gray-200">
-                    <div class="max-w-7xl mx-auto px-6 py-4">
-                        <div class="flex items-center justify-between mb-4">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
                             <div>
-                                <h1 class="text-2xl font-bold text-gray-900">National Policy on Cosmetics Safety & Health</h1>
-                                <p class="text-gray-600 text-sm">Strategic Workplan Implementation Tracker</p>
+                                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">National Policy on Cosmetics Safety & Health</h1>
+                                <p class="text-gray-600 text-xs sm:text-sm">Strategic Workplan Implementation Tracker</p>
                             </div>
-                            <div class="flex items-center gap-3">
-                                <div class="bg-green-100 px-4 py-2 rounded-lg">
-                                    <span class="font-medium text-green-900">${currentUser.name}</span>
+                            <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                                <div class="bg-green-100 px-3 py-2 rounded-lg">
+                                    <span class="font-medium text-green-900 text-sm">${currentUser.name}</span>
                                     <span class="text-xs text-green-700 ml-2">${currentUser.role}</span>
                                 </div>
-                                <button onclick="logout()" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-lg hover:bg-gray-100 transition">Logout</button>
-                                <button onclick="resetAll()" class="text-red-600 hover:text-red-700 px-3 py-2 rounded-lg hover:bg-red-50 transition text-sm">Reset All</button>
+                                <button onclick="logout()" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-lg hover:bg-gray-100 transition text-sm">Logout</button>
+                                <button onclick="resetAll()" class="text-red-600 hover:text-red-700 px-2 py-2 rounded-lg hover:bg-red-50 transition text-xs">Reset</button>
                             </div>
                         </div>
-                        <div class="flex gap-2">
-                            <button onclick="switchTab('dashboard')" class="px-6 py-2 rounded-lg font-medium transition ${currentTab === 'dashboard' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">Dashboard</button>
-                            <button onclick="switchTab('analytics')" class="px-6 py-2 rounded-lg font-medium transition ${currentTab === 'analytics' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">Analytics</button>
-                            ${currentUser.role === 'admin' ? `<button onclick="switchTab('activities')" class="px-6 py-2 rounded-lg font-medium transition ${currentTab === 'activities' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">Activities</button>` : ''}
+                        <div class="flex gap-2 overflow-x-auto pb-2">
+                            <button onclick="switchTab('dashboard')" class="px-4 sm:px-6 py-2 rounded-lg font-medium transition whitespace-nowrap ${currentTab === 'dashboard' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700'}">Dashboard</button>
+                            <button onclick="switchTab('analytics')" class="px-4 sm:px-6 py-2 rounded-lg font-medium transition whitespace-nowrap ${currentTab === 'analytics' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700'}">Analytics</button>
+                            ${currentUser.role === 'admin' ? `<button onclick="switchTab('activities')" class="px-4 sm:px-6 py-2 rounded-lg font-medium transition whitespace-nowrap ${currentTab === 'activities' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700'}">Activities</button>` : ''}
                         </div>
                     </div>
                 </div>
@@ -235,38 +252,51 @@
         }
 
         function renderDashboard() {
+            const filtered = activities.filter(a => a.level === dashboardView);
             const counts = {};
-            STATUSES.forEach(s => { counts[s] = activities.filter(a => a.status === s).length; });
+            STATUSES.forEach(s => { counts[s] = filtered.filter(a => a.status === s).length; });
 
             let html = renderHeader() + `
-                <div class="max-w-7xl mx-auto p-6">
-                    <h2 class="text-2xl font-bold mb-6">Strategic Overview</h2>
-                    <div class="grid grid-cols-5 gap-4 mb-8">
+                <div class="max-w-7xl mx-auto p-4 sm:p-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                        <h2 class="text-xl sm:text-2xl font-bold">Strategic Overview</h2>
+                        <div class="flex gap-2">
+                            <button onclick="setDashboardView('national')" class="px-4 py-2 rounded-lg font-medium text-sm ${dashboardView === 'national' ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-700'}">National</button>
+                            <button onclick="setDashboardView('state')" class="px-4 py-2 rounded-lg font-medium text-sm ${dashboardView === 'state' ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-700'}">State</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4 mb-8">
             `;
 
             STATUSES.forEach(status => {
                 html += `
-                    <div class="rounded-lg p-6 text-white shadow-lg" style="background-color: ${STATUS_COLORS[status]}">
-                        <div class="text-4xl font-bold mb-2">${counts[status]}</div>
-                        <div class="text-sm opacity-90">${status}</div>
+                    <div class="rounded-lg p-4 sm:p-6 text-white shadow-lg" style="background-color: ${STATUS_COLORS[status]}">
+                        <div class="text-2xl sm:text-4xl font-bold mb-2">${counts[status]}</div>
+                        <div class="text-xs sm:text-sm opacity-90">${status}</div>
                     </div>
                 `;
             });
 
-            html += `</div><h3 class="text-xl font-bold mb-4">All Activities</h3>`;
+            html += `</div><h3 class="text-lg sm:text-xl font-bold mb-4">All Activities</h3>`;
 
-            if (activities.length === 0) {
-                html += `<div class="bg-white rounded-lg shadow p-12 text-center"><p class="text-gray-500 text-lg">No activities yet. Go to Activities tab to add one.</p></div>`;
+            if (filtered.length === 0) {
+                html += `<div class="bg-white rounded-lg shadow p-8 sm:p-12 text-center"><p class="text-gray-500">No ${dashboardView} level activities yet</p></div>`;
             } else {
-                html += `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">`;
-                activities.forEach((a, i) => {
+                html += `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">`;
+                filtered.forEach((a) => {
+                    const actualIdx = activities.findIndex(x => x.id === a.id);
+                    const pct = getStatusPercentage(a.status);
                     html += `
-                        <div onclick="showDetail(${i})" class="activity-card bg-white rounded-lg p-4 border-2" style="border-color: ${STATUS_COLORS[a.status]}; background: linear-gradient(135deg, white 0%, ${STATUS_COLORS[a.status]}20 100%)">
-                            <span class="text-xs px-2 py-1 rounded-full text-white font-medium inline-block mb-3" style="background-color: ${STATUS_COLORS[a.status]}">${a.status}</span>
+                        <div onclick="showDetail(${actualIdx})" class="activity-card bg-white rounded-lg p-3 sm:p-4 border-2" style="border-color: ${STATUS_COLORS[a.status]}; background: linear-gradient(135deg, white 0%, ${STATUS_COLORS[a.status]}15 100%)">
+                            <div class="flex items-center gap-2 mb-3">
+                                <span class="text-xs px-2 py-1 rounded-full text-white font-medium" style="background-color: ${STATUS_COLORS[a.status]}">${a.status}</span>
+                                <span class="text-xs font-bold" style="color: ${STATUS_COLORS[a.status]}">${pct}%</span>
+                            </div>
                             <h4 class="font-bold text-gray-900 mb-2 text-sm">${a.title}</h4>
-                            <p class="text-xs text-gray-600 mb-1"><strong>Pillar:</strong> ${a.pillar.split(':')[0]}</p>
-                            <p class="text-xs text-gray-600 mb-2">${a.objective.substring(0, 70)}...</p>
+                            <p class="text-xs text-gray-600 mb-1"><strong>Pillar:</strong> ${a.pillar}</p>
+                            <p class="text-xs text-gray-600"><strong>Objective:</strong> ${a.objectiveShort || a.objective.substring(0, 50) + '...'}</p>
                             ${a.dueDate ? `<p class="text-xs text-gray-500 mt-2">📅 ${a.dueDate}</p>` : ''}
+                            ${a.mov ? `<p class="text-xs text-green-600 mt-1">✓ MOV Submitted</p>` : ''}
                         </div>
                     `;
                 });
@@ -279,14 +309,15 @@
 
         function showDetail(index) {
             const a = activities[index];
+            const pct = getStatusPercentage(a.status);
             const modal = document.createElement('div');
             modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50';
             modal.onclick = () => modal.remove();
             modal.innerHTML = `
-                <div class="bg-white rounded-lg shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6" onclick="event.stopPropagation()">
+                <div class="bg-white rounded-lg shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6" onclick="event.stopPropagation()">
                     <div class="flex justify-between items-start mb-6">
-                        <h2 class="text-2xl font-bold text-gray-900">${a.title}</h2>
-                        <button onclick="this.closest('.fixed').remove()" class="text-gray-400 hover:text-gray-600 text-3xl leading-none">&times;</button>
+                        <h2 class="text-xl sm:text-2xl font-bold text-gray-900">${a.title}</h2>
+                        <button onclick="this.closest('.fixed').remove()" class="text-gray-400 hover:text-gray-600 text-3xl">&times;</button>
                     </div>
                     <div class="space-y-4">
                         <div class="bg-green-50 border border-green-200 rounded-lg p-4">
@@ -297,11 +328,11 @@
                             <p class="text-sm font-semibold text-emerald-900 mb-2">Objective</p>
                             <p class="text-emerald-800">${a.objective}</p>
                         </div>
-                        ${a.description ? `<div class="bg-gray-50 rounded-lg p-4"><p class="text-sm font-semibold mb-2">Description</p><p class="text-gray-700">${a.description}</p></div>` : ''}
+                        ${a.description ? `<div class="bg-gray-50 rounded-lg p-4"><p class="text-sm font-semibold mb-2">KPI</p><p class="text-gray-700">${a.description}</p></div>` : ''}
                         <div class="grid grid-cols-2 gap-4">
                             <div class="bg-white border rounded-lg p-3">
                                 <p class="text-sm font-semibold text-gray-700 mb-2">Status</p>
-                                <span class="inline-block px-3 py-1 rounded-full text-sm text-white font-medium" style="background-color: ${STATUS_COLORS[a.status]}">${a.status}</span>
+                                <span class="inline-block px-3 py-1 rounded-full text-sm text-white font-medium" style="background-color: ${STATUS_COLORS[a.status]}">${a.status} (${pct}%)</span>
                             </div>
                             <div class="bg-white border rounded-lg p-3">
                                 <p class="text-sm font-semibold text-gray-700 mb-2">Priority</p>
@@ -314,25 +345,13 @@
                                 <p class="text-gray-900">${a.dueDate || 'Not set'}</p>
                             </div>
                             <div class="bg-white border rounded-lg p-3">
-                                <p class="text-sm font-semibold text-gray-700 mb-2">Assignee</p>
+                                <p class="text-sm font-semibold text-gray-700 mb-2">Responsible Org</p>
                                 <p class="text-gray-900">${a.assignee || 'Unassigned'}</p>
                             </div>
                         </div>
                         ${a.nextAction ? `<div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4"><p class="text-sm font-semibold text-yellow-900 mb-2">Next Action</p><p class="text-yellow-800">${a.nextAction}</p></div>` : ''}
-                        ${a.comments && a.comments.length > 0 ? `
-                            <div class="bg-gray-50 rounded-lg p-4">
-                                <p class="text-sm font-semibold mb-3">Comments (${a.comments.length})</p>
-                                ${a.comments.map(c => `
-                                    <div class="bg-white rounded p-3 mb-2 shadow-sm">
-                                        <div class="flex justify-between mb-1">
-                                            <span class="font-medium text-sm">${c.author}</span>
-                                            <span class="text-xs text-gray-500">${new Date(c.timestamp).toLocaleDateString()}</span>
-                                        </div>
-                                        <p class="text-sm text-gray-700">${c.text}</p>
-                                    </div>
-                                `).join('')}
-                            </div>
-                        ` : ''}
+                        ${a.mov ? `<div class="bg-green-50 border border-green-200 rounded-lg p-4"><p class="text-sm font-semibold text-green-900 mb-2">MOV</p><p class="text-green-800">${a.mov}</p></div>` : ''}
+                        ${a.comments && a.comments.length > 0 ? `<div class="bg-gray-50 rounded-lg p-4"><p class="text-sm font-semibold mb-3">Comments</p>${a.comments.map(c => `<div class="bg-white rounded p-3 mb-2"><div class="flex justify-between mb-1"><span class="font-medium text-sm">${c.author}</span><span class="text-xs text-gray-500">${new Date(c.timestamp).toLocaleDateString()}</span></div><p class="text-sm">${c.text}</p></div>`).join('')}</div>` : ''}
                     </div>
                 </div>
             `;
@@ -340,80 +359,76 @@
         }
 
         function renderAnalytics() {
+            const filtered = activities.filter(a => a.level === analyticsView);
+            
             let html = renderHeader() + `
-                <div class="max-w-7xl mx-auto p-6">
-                    <h2 class="text-2xl font-bold mb-6">Analytics & Insights</h2>
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-                        <div class="bg-white rounded-lg shadow-lg p-6">
-                            <h3 class="text-lg font-bold mb-4">Completed Activities by Pillar</h3>
-                            <div style="height: 350px; position: relative;">
+                <div class="max-w-7xl mx-auto p-4 sm:p-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                        <h2 class="text-xl sm:text-2xl font-bold">Analytics & Insights</h2>
+                        <div class="flex gap-2">
+                            <button onclick="setAnalyticsView('national')" class="px-4 py-2 rounded-lg font-medium text-sm ${analyticsView === 'national' ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-700'}">National</button>
+                            <button onclick="setAnalyticsView('state')" class="px-4 py-2 rounded-lg font-medium text-sm ${analyticsView === 'state' ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-700'}">State</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6">
+                        <div class="bg-white rounded-lg shadow-lg p-4 sm:p-6">
+                            <h3 class="text-base sm:text-lg font-bold mb-4">Completed by Pillar</h3>
+                            <div style="height: 300px; position: relative;">
                                 <canvas id="barChart"></canvas>
                             </div>
                         </div>
-                        <div class="bg-white rounded-lg shadow-lg p-6">
-                            <h3 class="text-lg font-bold mb-4">Status Distribution</h3>
-                            <div style="height: 350px; position: relative;">
+                        <div class="bg-white rounded-lg shadow-lg p-4 sm:p-6">
+                            <h3 class="text-base sm:text-lg font-bold mb-4">Status Distribution</h3>
+                            <div style="height: 300px; position: relative;">
                                 <canvas id="pieChart"></canvas>
                             </div>
                         </div>
                     </div>
-                    <div class="bg-white rounded-lg shadow-lg p-6">
-                        <h3 class="text-lg font-bold mb-4">Summary Statistics</h3>
-                        <div class="grid grid-cols-4 gap-4">
+                    <div class="bg-white rounded-lg shadow-lg p-4 sm:p-6">
+                        <h3 class="text-base sm:text-lg font-bold mb-4">Summary Statistics</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
                             <div class="bg-gray-50 rounded-lg p-4 text-center">
-                                <p class="text-sm text-gray-600 mb-2">Total Activities</p>
-                                <p class="text-4xl font-bold text-gray-900">${activities.length}</p>
+                                <p class="text-xs sm:text-sm text-gray-600 mb-2">Total</p>
+                                <p class="text-3xl sm:text-4xl font-bold">${filtered.length}</p>
                             </div>
                             <div class="bg-green-50 rounded-lg p-4 text-center">
-                                <p class="text-sm text-green-700 mb-2">Completed</p>
-                                <p class="text-4xl font-bold text-green-900">${activities.filter(a => a.status === 'Completed').length}</p>
+                                <p class="text-xs sm:text-sm text-green-700 mb-2">Completed</p>
+                                <p class="text-3xl sm:text-4xl font-bold text-green-900">${filtered.filter(a => a.status === 'Completed').length}</p>
                             </div>
                             <div class="bg-yellow-50 rounded-lg p-4 text-center">
-                                <p class="text-sm text-yellow-700 mb-2">In Progress</p>
-                                <p class="text-4xl font-bold text-yellow-900">${activities.filter(a => a.status === 'In Progress').length}</p>
+                                <p class="text-xs sm:text-sm text-yellow-700 mb-2">In Progress</p>
+                                <p class="text-3xl sm:text-4xl font-bold text-yellow-900">${filtered.filter(a => a.status === 'In Progress').length}</p>
                             </div>
                             <div class="bg-red-50 rounded-lg p-4 text-center">
-                                <p class="text-sm text-red-700 mb-2">Not Started</p>
-                                <p class="text-4xl font-bold text-red-900">${activities.filter(a => a.status === 'Not Started').length}</p>
+                                <p class="text-xs sm:text-sm text-red-700 mb-2">Not Started</p>
+                                <p class="text-3xl sm:text-4xl font-bold text-red-900">${filtered.filter(a => a.status === 'Not Started').length}</p>
                             </div>
                         </div>
                     </div>
                 </div>
             `;
             document.getElementById('app').innerHTML = html;
-            setTimeout(createCharts, 100);
+            setTimeout(() => createCharts(filtered), 100);
         }
 
-        function createCharts() {
+        function createCharts(filtered) {
             if (charts.bar) charts.bar.destroy();
             if (charts.pie) charts.pie.destroy();
 
             const barCtx = document.getElementById('barChart');
             if (barCtx) {
-                const completedByPillar = Object.keys(PILLARS).map(key => 
-                    activities.filter(a => a.pillar === PILLARS[key] && a.status === 'Completed').length
+                const data = Object.keys(PILLARS).map(key => 
+                    filtered.filter(a => a.pillar === PILLARS[key] && a.status === 'Completed').length
                 );
                 charts.bar = new Chart(barCtx, {
                     type: 'bar',
                     data: {
                         labels: ['Pillar 1', 'Pillar 2', 'Pillar 3'],
-                        datasets: [{
-                            label: 'Completed Activities',
-                            data: completedByPillar,
-                            backgroundColor: '#22C55E',
-                            borderColor: '#16A34A',
-                            borderWidth: 2
-                        }]
+                        datasets: [{label: 'Completed', data, backgroundColor: '#22C55E', borderColor: '#16A34A', borderWidth: 2}]
                     },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        onClick: (e, items) => {
-                            if (items.length > 0) {
-                                const idx = items[0].index;
-                                alert(`Pillar ${idx + 1}: ${completedByPillar[idx]} completed activities`);
-                            }
-                        },
                         scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
                     }
                 });
@@ -426,12 +441,12 @@
                     data: {
                         labels: STATUSES,
                         datasets: [{
-                            data: STATUSES.map(s => activities.filter(a => a.status === s).length),
+                            data: STATUSES.map(s => filtered.filter(a => a.status === s).length),
                             backgroundColor: STATUSES.map(s => STATUS_COLORS[s]),
                             borderWidth: 2
                         }]
                     },
-                    options: { responsive: true, maintainAspectRatio: false }
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
                 });
             }
         }
@@ -441,13 +456,9 @@
                 document.getElementById('app').innerHTML = renderHeader() + `
                     <div class="max-w-7xl mx-auto p-6">
                         <div class="bg-red-50 border border-red-200 rounded-lg p-12 text-center">
-                            <svg class="mx-auto h-12 w-12 text-red-400 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                            </svg>
                             <h3 class="text-xl font-bold text-red-900 mb-2">Access Restricted</h3>
-                            <p class="text-red-700">Only administrators can access the Activities management tab.</p>
-                            <p class="text-sm text-red-600 mt-2">Please contact your system administrator if you need to add or modify activities.</p>
-                            <button onclick="switchTab('dashboard')" class="mt-6 bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg font-medium">Return to Dashboard</button>
+                            <p class="text-red-700">Only administrators can access this section</p>
+                            <button onclick="switchTab('dashboard')" class="mt-6 bg-green-600 text-white px-6 py-2 rounded-lg">Return to Dashboard</button>
                         </div>
                     </div>
                 `;
@@ -458,49 +469,54 @@
             STATUSES.forEach(s => { counts[s] = activities.filter(a => a.status === s).length; });
 
             let html = renderHeader() + `
-                <div class="max-w-7xl mx-auto p-6">
-                    <div class="flex justify-between items-center mb-6">
-                        <h2 class="text-2xl font-bold">Activities Management</h2>
-                        <button onclick="showAddModal()" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg font-medium shadow-lg hover:shadow-xl transition">+ Add Activity</button>
+                <div class="max-w-7xl mx-auto p-4 sm:p-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                        <h2 class="text-xl sm:text-2xl font-bold">Activities Management</h2>
+                        <div class="flex gap-2 flex-wrap">
+                            <button onclick="exportCSV()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 sm:px-6 py-2 rounded-lg font-medium text-sm">📥 Export CSV</button>
+                            <button onclick="showAddModal()" class="bg-green-600 hover:bg-green-700 text-white px-4 sm:px-6 py-2 rounded-lg font-medium text-sm">+ Add Activity</button>
+                        </div>
                     </div>
-                    <div class="grid grid-cols-5 gap-4 mb-6">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4 mb-6">
             `;
 
             STATUSES.forEach(status => {
                 html += `
-                    <div class="bg-white rounded-lg shadow p-4 text-center border-l-4" style="border-color: ${STATUS_COLORS[status]}">
-                        <div class="text-3xl font-bold" style="color: ${STATUS_COLORS[status]}">${counts[status]}</div>
+                    <div class="bg-white rounded-lg shadow p-3 sm:p-4 text-center border-l-4" style="border-color: ${STATUS_COLORS[status]}">
+                        <div class="text-2xl sm:text-3xl font-bold" style="color: ${STATUS_COLORS[status]}">${counts[status]}</div>
                         <div class="text-xs text-gray-600 mt-1">${status}</div>
                     </div>
                 `;
             });
 
-            html += `</div><div class="space-y-4">`;
+            html += `</div><div class="space-y-3 sm:space-y-4">`;
 
             activities.forEach((a, i) => {
                 html += `
-                    <div class="bg-white rounded-lg shadow-sm border-l-4 p-6 hover:shadow-lg transition" style="border-color: ${STATUS_COLORS[a.status]}">
-                        <div class="flex justify-between items-start">
-                            <div class="flex-1">
-                                <h3 class="text-lg font-bold text-gray-900 mb-1">${a.title}</h3>
-                                <p class="text-xs text-gray-500 mb-2">${a.pillar}</p>
-                                <p class="text-sm text-gray-600 mb-3">${a.objective}</p>
-                                <div class="flex gap-4 text-sm text-gray-600">
-                                    <span>📅 ${a.dueDate || 'No deadline'}</span>
+                    <div class="bg-white rounded-lg shadow-sm border-l-4 p-4 sm:p-6 hover:shadow-lg transition" style="border-color: ${STATUS_COLORS[a.status]}">
+                        <div class="flex flex-col sm:flex-row justify-between items-start gap-4">
+                            <div class="flex-1 w-full">
+                                <h3 class="text-base sm:text-lg font-bold text-gray-900 mb-1">${a.title}</h3>
+                                <p class="text-xs text-gray-500 mb-2"><span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-medium">${a.level || 'National'}</span> | ${a.pillar}</p>
+                                <p class="text-xs sm:text-sm text-gray-600 mb-3"><strong>Objective:</strong> ${a.objective}</p>
+                                <div class="flex flex-wrap gap-2 sm:gap-4 text-xs sm:text-sm text-gray-600">
+                                    <span>📅 ${a.dueDate || 'No date'}</span>
                                     <span>👤 ${a.assignee || 'Unassigned'}</span>
                                     <span>🎯 ${a.priority}</span>
                                 </div>
                             </div>
-                            <div class="flex flex-col gap-2 items-end">
-                                <span class="px-3 py-1 rounded-full text-sm text-white font-medium" style="background-color: ${STATUS_COLORS[a.status]}">${a.status}</span>
-                                <select onchange="updateStatus(${i}, this.value)" class="text-sm border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-green-500">
-                                    ${STATUSES.map(s => `<option value="${s}" ${a.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                            <div class="flex flex-row sm:flex-col gap-2 w-full sm:w-auto">
+                                <span class="px-3 py-1 rounded-full text-xs sm:text-sm text-white font-medium whitespace-nowrap" style="background-color: ${STATUS_COLORS[a.status]}">${a.status}</span>
+                                <select onchange="updateStatus(${i}, this.value)" class="text-xs sm:text-sm border rounded px-2 py-1 flex-1 sm:flex-none">
+                                    ${STATUSES.map(s => `<option ${a.status === s ? 'selected' : ''}>${s}</option>`).join('')}
                                 </select>
                             </div>
                         </div>
-                        <div class="flex gap-2 mt-4 pt-4 border-t">
-                            <button onclick="editActivity(${i})" class="text-sm text-green-600 hover:text-green-700 font-medium">Edit</button>
-                            ${currentUser.role === 'admin' || currentUser.role === 'manager' ? `<button onclick="deleteActivity(${i})" class="text-sm text-red-600 hover:text-red-700 font-medium">Delete</button>` : ''}
+                        ${a.nextAction ? `<div class="bg-green-50 border border-green-200 rounded p-3 mt-3"><p class="text-xs sm:text-sm font-medium">Next:</p><p class="text-xs sm:text-sm">${a.nextAction}</p></div>` : ''}
+                        <div class="flex flex-wrap gap-2 sm:gap-3 mt-4 pt-4 border-t">
+                            <button onclick="showComments(${i})" class="text-xs sm:text-sm text-purple-600 hover:text-purple-700 font-medium">💬 Comments (${a.comments?.length || 0})</button>
+                            <button onclick="editActivity(${i})" class="text-xs sm:text-sm text-green-600 hover:text-green-700 font-medium">✏️ Edit</button>
+                            <button onclick="deleteActivity(${i})" class="text-xs sm:text-sm text-red-600 hover:text-red-700 font-medium">🗑️ Delete</button>
                         </div>
                     </div>
                 `;
@@ -511,42 +527,53 @@
         }
 
         function showAddModal() {
-            const modal = `
+            const m = `
                 <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
                     <div class="bg-white rounded-lg shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6">
                         <h2 class="text-2xl font-bold mb-6">Add New Activity</h2>
                         <div class="space-y-4">
                             <div>
-                                <label class="block text-sm font-medium mb-2">Pillar *</label>
-                                <select id="newPillar" onchange="updateObjDropdown()" class="w-full border rounded-lg px-3 py-2">
-                                    ${Object.keys(PILLARS).map(k => `<option value="${k}">${PILLARS[k]}</option>`).join('')}
+                                <label class="block text-sm font-medium mb-2">Level *</label>
+                                <select id="newLevel" class="w-full border rounded-lg px-3 py-2">
+                                    <option value="national">National Level</option>
+                                    <option value="state">State Level</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-sm font-medium mb-2">Objective *</label>
-                                <select id="newObjective" class="w-full border rounded-lg px-3 py-2"></select>
+                                <label class="block text-sm font-medium mb-2">Pillar *</label>
+                                <select id="newPillar" class="w-full border rounded-lg px-3 py-2">
+                                    ${Object.keys(PILLARS).map(k => `<option value="${k}">${PILLARS[k]}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div id="natObj">
+                                <label class="block text-sm font-medium mb-2">Objective * (National Level)</label>
+                                <select id="newObjective" class="w-full border rounded-lg px-3 py-2 text-sm"></select>
+                            </div>
+                            <div id="stateObj" class="hidden">
+                                <label class="block text-sm font-medium mb-2">Objective * (State Level - Manual Entry)</label>
+                                <input type="text" id="newObjManual" placeholder="Enter state-level objective" class="w-full border rounded-lg px-3 py-2">
                             </div>
                             <div>
                                 <label class="block text-sm font-medium mb-2">Activity Title *</label>
-                                <input type="text" id="newTitle" class="w-full border rounded-lg px-3 py-2">
+                                <input type="text" id="newTitle" placeholder="Enter activity title" class="w-full border rounded-lg px-3 py-2">
                             </div>
                             <div>
-                                <label class="block text-sm font-medium mb-2">Description</label>
-                                <textarea id="newDesc" rows="3" class="w-full border rounded-lg px-3 py-2"></textarea>
+                                <label class="block text-sm font-medium mb-2">KPI (Key Performance Indicator)</label>
+                                <textarea id="newDesc" rows="3" placeholder="Enter KPI details" class="w-full border rounded-lg px-3 py-2"></textarea>
                             </div>
-                            <div class="grid grid-cols-3 gap-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div>
                                     <label class="block text-sm font-medium mb-2">Status</label>
                                     <select id="newStatus" class="w-full border rounded-lg px-3 py-2">
-                                        ${STATUSES.map(s => `<option value="${s}">${s}</option>`).join('')}
+                                        ${STATUSES.map(s => `<option>${s}</option>`).join('')}
                                     </select>
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium mb-2">Priority</label>
                                     <select id="newPriority" class="w-full border rounded-lg px-3 py-2">
-                                        <option value="Low">Low</option>
-                                        <option value="Medium" selected>Medium</option>
-                                        <option value="High">High</option>
+                                        <option>Low</option>
+                                        <option selected>Medium</option>
+                                        <option>High</option>
                                     </select>
                                 </div>
                                 <div>
@@ -554,54 +581,71 @@
                                     <input type="date" id="newDueDate" class="w-full border rounded-lg px-3 py-2">
                                 </div>
                             </div>
-                            <div class="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-sm font-medium mb-2">Assignee</label>
-                                    <select id="newAssignee" class="w-full border rounded-lg px-3 py-2">
-                                        <option value="">Select assignee</option>
-                                        ${stakeholders.map(s => `<option value="${s.name}">${s.name}</option>`).join('')}
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-medium mb-2">Next Action</label>
-                                    <input type="text" id="newNextAction" class="w-full border rounded-lg px-3 py-2">
-                                </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Responsible Organization</label>
+                                <input type="text" id="newAssignee" placeholder="Enter organization name" class="w-full border rounded-lg px-3 py-2">
                             </div>
-                            <div class="flex gap-3 pt-4">
-                                <button onclick="addActivity()" class="flex-1 bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-medium">Add Activity</button>
-                                <button onclick="closeAddModal()" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 py-3 rounded-lg font-medium">Cancel</button>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Next Action</label>
+                                <input type="text" id="newNextAction" placeholder="What's the next step?" class="w-full border rounded-lg px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">MOV (Mode of Verification)</label>
+                                <textarea id="newMOV" rows="2" placeholder="Proof of completion/verification method" class="w-full border rounded-lg px-3 py-2"></textarea>
+                            </div>
+                            <div class="flex flex-col sm:flex-row gap-3 pt-4">
+                                <button onclick="addActivity()" class="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 sm:py-3 rounded-lg font-medium">Add Activity</button>
+                                <button onclick="closeAddModal()" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 py-2 sm:py-3 rounded-lg font-medium">Cancel</button>
                             </div>
                         </div>
                     </div>
                 </div>
             `;
-            document.getElementById('modal').innerHTML = modal;
+            document.getElementById('modal').innerHTML = m;
             updateObjDropdown();
+            
+            document.getElementById('newPillar').addEventListener('change', updateObjDropdown);
+            document.getElementById('newLevel').addEventListener('change', function() {
+                const isNat = this.value === 'national';
+                document.getElementById('natObj').classList.toggle('hidden', !isNat);
+                document.getElementById('stateObj').classList.toggle('hidden', isNat);
+            });
         }
 
         function updateObjDropdown() {
-            const pillarKey = document.getElementById('newPillar').value;
-            const objSelect = document.getElementById('newObjective');
-            objSelect.innerHTML = '<option value="">Select objective</option>';
-            OBJECTIVES[pillarKey].forEach(obj => {
-                objSelect.innerHTML += `<option value="${obj}">${obj}</option>`;
+            const pk = document.getElementById('newPillar').value;
+            const sel = document.getElementById('newObjective');
+            sel.innerHTML = '<option value="">Select objective</option>';
+            OBJECTIVES[pk].forEach(o => {
+                sel.innerHTML += `<option value="${o.full}">${o.full}</option>`;
             });
         }
 
         function addActivity() {
-            const pillarKey = document.getElementById('newPillar').value;
-            const objective = document.getElementById('newObjective').value;
+            const level = document.getElementById('newLevel').value;
+            const pk = document.getElementById('newPillar').value;
             const title = document.getElementById('newTitle').value;
             
-            if (!title || !objective) {
-                alert('Please fill in title and objective');
-                return;
+            let obj, objShort;
+            if (level === 'national') {
+                obj = document.getElementById('newObjective').value;
+                if (!obj) { alert('Please select objective'); return; }
+                const od = OBJECTIVES[pk].find(o => o.full === obj);
+                objShort = od ? od.short : obj;
+            } else {
+                obj = document.getElementById('newObjManual').value;
+                if (!obj) { alert('Please enter objective'); return; }
+                objShort = obj;
             }
+            
+            if (!title) { alert('Please enter activity title'); return; }
 
             activities.push({
                 id: Date.now(),
-                pillar: PILLARS[pillarKey],
-                objective,
+                level,
+                pillar: PILLARS[pk],
+                objective: obj,
+                objectiveShort: objShort,
                 title,
                 description: document.getElementById('newDesc').value,
                 status: document.getElementById('newStatus').value,
@@ -609,6 +653,7 @@
                 dueDate: document.getElementById('newDueDate').value,
                 assignee: document.getElementById('newAssignee').value,
                 nextAction: document.getElementById('newNextAction').value,
+                mov: document.getElementById('newMOV').value,
                 createdBy: currentUser.name,
                 createdAt: new Date().toISOString(),
                 comments: []
@@ -623,75 +668,96 @@
             document.getElementById('modal').innerHTML = '';
         }
 
-        function updateStatus(index, newStatus) {
-            activities[index].status = newStatus;
-            activities[index].lastUpdated = new Date().toISOString();
+        function updateStatus(i, s) {
+            activities[i].status = s;
+            activities[i].lastUpdated = new Date().toISOString();
             saveData();
             render();
         }
 
-        function editActivity(index) {
-            const a = activities[index];
-            const pillarKey = Object.keys(PILLARS).find(k => PILLARS[k] === a.pillar) || 'pillar1';
+        function editActivity(i) {
+            window.editingIdx = i;
+            const a = activities[i];
+            const pk = Object.keys(PILLARS).find(k => PILLARS[k] === a.pillar) || 'pillar1';
             
-            const modal = `
+            const m = `
                 <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
                     <div class="bg-white rounded-lg shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6">
                         <h2 class="text-2xl font-bold mb-6">Edit Activity</h2>
                         <div class="space-y-4">
-                            <div class="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-sm font-medium mb-2">Pillar</label>
-                                    <select id="editPillar" onchange="updateEditObjDropdown()" class="w-full border rounded-lg px-3 py-2">
-                                        ${Object.keys(PILLARS).map(k => `<option value="${k}" ${k === pillarKey ? 'selected' : ''}>${PILLARS[k]}</option>`).join('')}
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-medium mb-2">Objective</label>
-                                    <select id="editObjective" class="w-full border rounded-lg px-3 py-2">
-                                        ${OBJECTIVES[pillarKey].map(obj => `<option value="${obj}" ${obj === a.objective ? 'selected' : ''}>${obj}</option>`).join('')}
-                                    </select>
-                                </div>
+                            <select id="editLevel" class="w-full border rounded-lg px-3 py-2">
+                                <option value="national" ${a.level === 'national' ? 'selected' : ''}>National</option>
+                                <option value="state" ${a.level === 'state' ? 'selected' : ''}>State</option>
+                            </select>
+                            <select id="editPillar" class="w-full border rounded-lg px-3 py-2">
+                                ${Object.keys(PILLARS).map(k => `<option value="${k}" ${k === pk ? 'selected' : ''}>${PILLARS[k]}</option>`).join('')}
+                            </select>
+                            <div id="editNatObj" ${a.level === 'state' ? 'class="hidden"' : ''}>
+                                <select id="editObjective" class="w-full border rounded-lg px-3 py-2 text-sm">
+                                    ${OBJECTIVES[pk].map(o => `<option value="${o.full}" ${o.full === a.objective ? 'selected' : ''}>${o.full}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div id="editStateObj" ${a.level === 'national' ? 'class="hidden"' : ''}>
+                                <input type="text" id="editObjManual" value="${a.objective}" class="w-full border rounded-lg px-3 py-2">
                             </div>
                             <input type="text" id="editTitle" value="${a.title}" class="w-full border rounded-lg px-3 py-2">
                             <textarea id="editDesc" rows="3" class="w-full border rounded-lg px-3 py-2">${a.description || ''}</textarea>
                             <div class="grid grid-cols-2 gap-4">
                                 <select id="editPriority" class="border rounded-lg px-3 py-2">
-                                    ${['Low', 'Medium', 'High'].map(p => `<option ${a.priority === p ? 'selected' : ''}>${p}</option>`).join('')}
+                                    ${['Low','Medium','High'].map(p => `<option ${a.priority === p ? 'selected' : ''}>${p}</option>`).join('')}
                                 </select>
                                 <input type="date" id="editDueDate" value="${a.dueDate || ''}" class="border rounded-lg px-3 py-2">
                             </div>
-                            <input type="text" id="editNextAction" value="${a.nextAction || ''}" placeholder="Next Action" class="w-full border rounded-lg px-3 py-2">
+                            <input type="text" id="editAssignee" value="${a.assignee || ''}" placeholder="Responsible Org" class="w-full border rounded-lg px-3 py-2">
+                            <input type="text" id="editNextAction" value="${a.nextAction || ''}" class="w-full border rounded-lg px-3 py-2">
+                            <textarea id="editMOV" rows="2" class="w-full border rounded-lg px-3 py-2">${a.mov || ''}</textarea>
                             <div class="flex gap-3">
-                                <button onclick="saveEdit(${index})" class="flex-1 bg-green-600 text-white py-2 rounded-lg">Save</button>
+                                <button onclick="saveEdit(${i})" class="flex-1 bg-green-600 text-white py-2 rounded-lg">Save</button>
                                 <button onclick="closeEditModal()" class="flex-1 bg-gray-200 py-2 rounded-lg">Cancel</button>
                             </div>
                         </div>
                     </div>
                 </div>
             `;
-            document.getElementById('modal').innerHTML = modal;
+            document.getElementById('modal').innerHTML = m;
+            
+            document.getElementById('editLevel').addEventListener('change', function() {
+                const isNat = this.value === 'national';
+                document.getElementById('editNatObj').classList.toggle('hidden', !isNat);
+                document.getElementById('editStateObj').classList.toggle('hidden', isNat);
+            });
         }
 
-        function updateEditObjDropdown() {
-            const pillarKey = document.getElementById('editPillar').value;
-            const objSelect = document.getElementById('editObjective');
-            objSelect.innerHTML = OBJECTIVES[pillarKey].map(obj => `<option value="${obj}">${obj}</option>`).join('');
-        }
+        function saveEdit(i) {
+            const level = document.getElementById('editLevel').value;
+            const pk = document.getElementById('editPillar').value;
+            
+            let obj, objShort;
+            if (level === 'national') {
+                obj = document.getElementById('editObjective').value;
+                const od = OBJECTIVES[pk].find(o => o.full === obj);
+                objShort = od ? od.short : obj;
+            } else {
+                obj = document.getElementById('editObjManual').value;
+                objShort = obj;
+            }
 
-        function saveEdit(index) {
-            const pillarKey = document.getElementById('editPillar').value;
-            activities[index] = {
-                ...activities[index],
-                pillar: PILLARS[pillarKey],
-                objective: document.getElementById('editObjective').value,
+            activities[i] = {
+                ...activities[i],
+                level,
+                pillar: PILLARS[pk],
+                objective: obj,
+                objectiveShort: objShort,
                 title: document.getElementById('editTitle').value,
                 description: document.getElementById('editDesc').value,
                 priority: document.getElementById('editPriority').value,
                 dueDate: document.getElementById('editDueDate').value,
+                assignee: document.getElementById('editAssignee').value,
                 nextAction: document.getElementById('editNextAction').value,
+                mov: document.getElementById('editMOV').value,
                 lastUpdated: new Date().toISOString()
             };
+            
             saveData();
             closeEditModal();
             render();
@@ -701,12 +767,99 @@
             document.getElementById('modal').innerHTML = '';
         }
 
-        function deleteActivity(index) {
-            if (confirm('Are you sure you want to delete this activity?')) {
-                activities.splice(index, 1);
+        function deleteActivity(i) {
+            if (confirm('Delete this activity?')) {
+                activities.splice(i, 1);
                 saveData();
                 render();
             }
+        }
+
+        function showComments(i) {
+            const a = activities[i];
+            const m = `
+                <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+                    <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full p-6">
+                        <div class="flex justify-between mb-4">
+                            <h3 class="text-xl font-bold">Comments - ${a.title}</h3>
+                            <button onclick="closeComments()" class="text-2xl">&times;</button>
+                        </div>
+                        <div class="space-y-3 mb-4 max-h-96 overflow-y-auto">
+                            ${a.comments && a.comments.length > 0 ? a.comments.map(c => `
+                                <div class="bg-gray-50 rounded p-3 border">
+                                    <div class="flex justify-between mb-1">
+                                        <span class="font-medium text-sm">${c.author}</span>
+                                        <span class="text-xs text-gray-500">${new Date(c.timestamp).toLocaleDateString()}</span>
+                                    </div>
+                                    <p class="text-sm">${c.text}</p>
+                                </div>
+                            `).join('') : '<p class="text-center text-gray-500 py-8">No comments yet</p>'}
+                        </div>
+                        <div class="border-t pt-4">
+                            <textarea id="newComment" rows="3" placeholder="Add comment..." class="w-full border rounded-lg px-3 py-2 mb-3"></textarea>
+                            <div class="flex gap-3">
+                                <button onclick="addComment(${i})" class="flex-1 bg-green-600 text-white py-2 rounded-lg">Add Comment</button>
+                                <button onclick="closeComments()" class="flex-1 bg-gray-200 py-2 rounded-lg">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('modal').innerHTML = m;
+        }
+
+        function addComment(i) {
+            const text = document.getElementById('newComment').value;
+            if (!text.trim()) { alert('Enter a comment'); return; }
+            
+            if (!activities[i].comments) activities[i].comments = [];
+            activities[i].comments.push({
+                id: Date.now(),
+                text,
+                author: currentUser.name,
+                timestamp: new Date().toISOString()
+            });
+            
+            saveData();
+            showComments(i);
+        }
+
+        function closeComments() {
+            document.getElementById('modal').innerHTML = '';
+        }
+
+        function exportCSV() {
+            if (activities.length === 0) { alert('No activities to export'); return; }
+            
+            const headers = ['Level', 'Pillar', 'Objective', 'Activity Title', 'KPI', 'Status', 'Status %', 'Priority', 'Due Date', 'Responsible Org', 'Next Action', 'MOV', 'Created By', 'Created At'];
+            
+            let csv = headers.join(',') + '\n';
+            activities.forEach(a => {
+                const row = [
+                    a.level || 'national',
+                    a.pillar,
+                    a.objective,
+                    a.title,
+                    a.description || '',
+                    a.status,
+                    getStatusPercentage(a.status) + '%',
+                    a.priority,
+                    a.dueDate || '',
+                    a.assignee || '',
+                    a.nextAction || '',
+                    a.mov || '',
+                    a.createdBy,
+                    new Date(a.createdAt).toLocaleString()
+                ];
+                csv += row.map(cell => '"' + String(cell).replace(/"/g, '""') + '"').join(',') + '\n';
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'NPCSH_Activities_' + new Date().toISOString().split('T')[0] + '.csv';
+            link.click();
         }
 
         init();
